@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monkey Run: Deadly 7</title>
+<style>
+html,body,canvas { margin:0; width:100%; height:100%; overflow:hidden; display:block; background:#48334f; }
+canvas { touch-action:none; outline:none; }
+output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system-ui; color:#fff1ce; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Monkey Run game"></canvas><output id="status">Loading rooftops…</output>
+<script src="Build/webgl.loader.js"></script>
+<script>
+const canvas = document.getElementById("game"), statusText = document.getElementById("status");
+createUnityInstance(canvas, {
+  dataUrl:"Build/webgl.data", frameworkUrl:"Build/webgl.framework.js",
+  codeUrl:"Build/webgl.wasm", streamingAssetsUrl:"StreamingAssets",
+  companyName:"millibus", productName:"Monkey Run: Deadly 7",
+  productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,2),
+  autoSyncPersistentDataPath:true
+}, p => statusText.textContent = "Loading " + Math.round(100*p) + "%")
+.then(() => { statusText.remove(); canvas.focus(); })
+.catch(error => { statusText.textContent = String(error); console.error(error); });
+</script>
+</body></html>

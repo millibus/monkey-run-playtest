@@ -9,13 +9,65 @@
 html,body,canvas { margin:0; width:100%; height:100%; overflow:hidden; display:block; background:#48334f; }
 canvas { touch-action:none; outline:none; }
 output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system-ui; color:#fff1ce; pointer-events:none; }
+#give-feedback, #feedback-dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+#give-feedback { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom)); }
+#feedback-dialog { box-sizing:border-box; width:min(420px,94vw); height:min(330px,92dvh); max-height:92%; padding:0; border:1px solid #aa967e; border-radius:10px; background:#21191e; color:#fff3db; }
+#feedback-dialog[open] { display:flex; flex-direction:column; }
+#feedback-dialog::backdrop { background:rgba(16,12,16,.72); }
+#feedback-dialog header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px 4px 16px; }
+#feedback-dialog h2 { margin:0; font:600 18px system-ui,sans-serif; }
+#feedback-dialog iframe { width:100%; flex:1; min-height:0; border:0; }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Monkey Run game"></canvas><output id="status">Loading rooftops…</output>
+<button type="button" id="give-feedback" hidden>Give feedback</button>
+<dialog id="feedback-dialog" aria-labelledby="feedback-title">
+  <header><h2 id="feedback-title">Run feedback</h2><button type="button" id="close-feedback">Close</button></header>
+  <iframe id="feedback-form" title="Send run feedback" referrerpolicy="no-referrer"></iframe>
+</dialog>
 <script src="Build/webgl.loader.js"></script>
 <script>
 const canvas = document.getElementById("game"), statusText = document.getElementById("status");
+const feedbackButton = document.getElementById("give-feedback");
+const feedbackDialog = document.getElementById("feedback-dialog");
+const feedbackForm = document.getElementById("feedback-form");
+function runEnded(run) { return run && (run.state === "Dead" || run.state === "Victory"); }
+setInterval(() => {
+  const ended = Boolean(runEnded(window.__monkeyRun));
+  if (ended === !feedbackButton.hidden) return;
+  feedbackButton.hidden = !ended;
+  if (!ended) {
+    feedbackDialog.close();
+    feedbackForm.removeAttribute("src");
+  }
+}, 200);
+// Keep result-screen taps and keyboard interactions out of Unity's retry handler.
+for (const type of ["pointerdown","pointerup","touchstart","touchend","mousedown","mouseup","keydown","keyup"]) {
+  feedbackButton.addEventListener(type, event => event.stopPropagation());
+  feedbackDialog.addEventListener(type, event => event.stopPropagation());
+}
+function onFeedbackTap(button, action) {
+  button.addEventListener("click", action);
+  button.addEventListener("touchend", event => {
+    const touch = event.changedTouches[0];
+    if (event.changedTouches.length === 1 && document.elementFromPoint(touch.clientX, touch.clientY) === button) {
+      event.preventDefault();
+      action();
+    }
+  }, {passive:false});
+}
+onFeedbackTap(feedbackButton, () => {
+  const run = window.__monkeyRun;
+  if (!runEnded(run)) return;
+  if (!feedbackForm.hasAttribute("src")) {
+    const url = new URL("https://monkey-run-feedback.potacamos.workers.dev/");
+    url.search = new URLSearchParams({outcome:run.state, score:run.score, distance:Math.round(run.distance)});
+    feedbackForm.src = url.href;
+  }
+  feedbackDialog.showModal();
+});
+onFeedbackTap(document.getElementById("close-feedback"), () => feedbackDialog.close());
 const appleTouch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches &&
   /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 const pixelRatioLimit = appleTouch ? 1.25 : 2;

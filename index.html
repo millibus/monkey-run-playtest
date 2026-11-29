@@ -9,7 +9,7 @@
 html,body,canvas { margin:0; width:100%; height:100%; overflow:hidden; display:block; background:#48334f; }
 canvas { touch-action:none; outline:none; }
 output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system-ui; color:#fff1ce; pointer-events:none; }
-#give-feedback, #feedback-dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+#give-feedback, #flip-view, #feedback-dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 #give-feedback { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom)); }
 #feedback-dialog { box-sizing:border-box; width:min(420px,94vw); height:min(330px,92dvh); max-height:92%; padding:0; border:1px solid #aa967e; border-radius:10px; background:#21191e; color:#fff3db; }
 #feedback-dialog[open] { display:flex; flex-direction:column; }
@@ -17,6 +17,14 @@ output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system
 #feedback-dialog header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px 4px 16px; }
 #feedback-dialog h2 { margin:0; font:600 18px system-ui,sans-serif; }
 #feedback-dialog iframe { width:100%; flex:1; min-height:0; border:0; }
+#touch-stage { position:fixed; inset:0; }
+#game-viewport { display:block; width:100%; height:100%; border:0; }
+#flip-view { display:none; position:absolute; top:8px; right:12px; }
+@media (orientation:portrait) {
+  #touch-stage { inset:auto; top:0; left:100%; width:100vh; width:100dvh; height:100vw; transform-origin:0 0; transform:rotate(90deg); }
+  #touch-stage.flipped { top:100%; left:0; transform:rotate(-90deg); }
+  #flip-view:not([hidden]) { display:block; }
+}
 </style>
 </head>
 <body>
@@ -26,15 +34,22 @@ output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system
   <header><h2 id="feedback-title">Run feedback</h2><button type="button" id="close-feedback">Close</button></header>
   <iframe id="feedback-form" title="Send run feedback" referrerpolicy="no-referrer"></iframe>
 </dialog>
-<script src="Build/webgl.loader.js"></script>
+
 <script>
 const canvas = document.getElementById("game"), statusText = document.getElementById("status");
 const feedbackButton = document.getElementById("give-feedback");
 const feedbackDialog = document.getElementById("feedback-dialog");
 const feedbackForm = document.getElementById("feedback-form");
+const inGameFrame = window.frameElement?.id === "game-viewport";
+const touchScreen = navigator.maxTouchPoints > 0 &&
+  (matchMedia("(any-pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
+const useTouchStage = touchScreen && !inGameFrame;
+let flipButton;
 function runEnded(run) { return run && (run.state === "Dead" || run.state === "Victory"); }
-setInterval(() => {
-  const ended = Boolean(runEnded(window.__monkeyRun));
+if (!inGameFrame) setInterval(() => {
+  const run = window.__monkeyRun;
+  const ended = Boolean(runEnded(run));
+  if (flipButton) flipButton.hidden = Boolean(run && run.state !== "Menu" && !ended);
   if (ended === !feedbackButton.hidden) return;
   feedbackButton.hidden = !ended;
   if (!ended) {
@@ -47,7 +62,7 @@ for (const type of ["pointerdown","pointerup","touchstart","touchend","mousedown
   feedbackButton.addEventListener(type, event => event.stopPropagation());
   feedbackDialog.addEventListener(type, event => event.stopPropagation());
 }
-function onFeedbackTap(button, action) {
+function onButtonTap(button, action) {
   button.addEventListener("click", action);
   button.addEventListener("touchend", event => {
     const touch = event.changedTouches[0];
@@ -57,7 +72,7 @@ function onFeedbackTap(button, action) {
     }
   }, {passive:false});
 }
-onFeedbackTap(feedbackButton, () => {
+onButtonTap(feedbackButton, () => {
   const run = window.__monkeyRun;
   if (!runEnded(run)) return;
   if (!feedbackForm.hasAttribute("src")) {
@@ -67,18 +82,51 @@ onFeedbackTap(feedbackButton, () => {
   }
   feedbackDialog.showModal();
 });
-onFeedbackTap(document.getElementById("close-feedback"), () => feedbackDialog.close());
-const appleTouch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches &&
-  /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
-const pixelRatioLimit = appleTouch ? 1.25 : 2;
-createUnityInstance(canvas, {
-  dataUrl:"Build/webgl.data", frameworkUrl:"Build/webgl.framework.js",
-  codeUrl:"Build/webgl.wasm", streamingAssetsUrl:"StreamingAssets",
-  companyName:"millibus", productName:"Monkey Run: Deadly 7",
-  productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,pixelRatioLimit),
-  autoSyncPersistentDataPath:true
-}, p => statusText.textContent = "Loading " + Math.round(100*p) + "%")
-.then(() => { statusText.remove(); canvas.focus(); })
-.catch(error => { statusText.textContent = String(error); console.error(error); });
+onButtonTap(document.getElementById("close-feedback"), () => feedbackDialog.close());
+if (useTouchStage) {
+  // Give Unity a real landscape viewport so touch coordinates, HUD and pause state agree.
+  const stage = document.createElement("div");
+  stage.id = "touch-stage";
+  const frame = document.createElement("iframe");
+  frame.id = "game-viewport";
+  frame.title = "Monkey Run game";
+  frame.allow = "autoplay; fullscreen";
+  const url = new URL(location.href);
+  url.searchParams.set("gameFrame", url.searchParams.get("gameFrame") === "1" ? "2" : "1");
+  frame.src = url.href;
+  flipButton = document.createElement("button");
+  flipButton.type = "button";
+  flipButton.id = "flip-view";
+  flipButton.textContent = "Flip view";
+  onButtonTap(flipButton, () => {
+    stage.classList.toggle("flipped");
+    frame.contentWindow.focus();
+  });
+  canvas.replaceWith(stage);
+  statusText.remove();
+  stage.append(frame, feedbackButton, flipButton);
+  Object.defineProperty(window, "__monkeyRun", {get: () => frame.contentWindow?.__monkeyRun});
+  feedbackDialog.addEventListener("close", () => frame.contentWindow.focus());
+} else {
+  const loader = document.createElement("script");
+  loader.src = "Build/webgl.loader.js";
+  loader.onload = loadGame;
+  loader.onerror = () => { statusText.textContent = "Couldn’t load Monkey Run. Reload to try again."; };
+  document.head.append(loader);
+}
+function loadGame() {
+  const appleTouch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches &&
+    /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const pixelRatioLimit = appleTouch ? 1.25 : 2;
+  createUnityInstance(canvas, {
+    dataUrl:"Build/webgl.data", frameworkUrl:"Build/webgl.framework.js",
+    codeUrl:"Build/webgl.wasm", streamingAssetsUrl:"StreamingAssets",
+    companyName:"millibus", productName:"Monkey Run: Deadly 7",
+    productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,pixelRatioLimit),
+    autoSyncPersistentDataPath:true
+  }, p => statusText.textContent = "Loading " + Math.round(100*p) + "%")
+  .then(() => { statusText.remove(); canvas.focus(); })
+  .catch(error => { statusText.textContent = String(error); console.error(error); });
+}
 </script>
 </body></html>

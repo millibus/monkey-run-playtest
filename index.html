@@ -16,11 +16,14 @@ output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system
 <script src="Build/webgl.loader.js"></script>
 <script>
 const canvas = document.getElementById("game"), statusText = document.getElementById("status");
+const appleTouch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches &&
+  /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+const pixelRatioLimit = appleTouch ? 1.25 : 2;
 createUnityInstance(canvas, {
   dataUrl:"Build/webgl.data", frameworkUrl:"Build/webgl.framework.js",
   codeUrl:"Build/webgl.wasm", streamingAssetsUrl:"StreamingAssets",
   companyName:"millibus", productName:"Monkey Run: Deadly 7",
-  productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,2),
+  productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,pixelRatioLimit),
   autoSyncPersistentDataPath:true
 }, p => statusText.textContent = "Loading " + Math.round(100*p) + "%")
 .then(() => { statusText.remove(); canvas.focus(); })

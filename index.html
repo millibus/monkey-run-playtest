@@ -75,11 +75,14 @@ function onButtonTap(button, action) {
 onButtonTap(feedbackButton, () => {
   const run = window.__monkeyRun;
   if (!runEnded(run)) return;
-  if (!feedbackForm.hasAttribute("src")) {
-    const url = new URL("https://monkey-run-feedback.potacamos.workers.dev/");
-    url.search = new URLSearchParams({outcome:run.state, score:run.score, distance:Math.round(run.distance)});
-    feedbackForm.src = url.href;
-  }
+  const url = new URL("https://monkey-run-feedback.potacamos.workers.dev/");
+  const context = new URLSearchParams({outcome:run.state, score:run.score, distance:Math.round(run.distance)});
+  if (Number.isInteger(run.seed)) context.set("seed", run.seed);
+  if (run.deathReason) context.set("deathReason", run.deathReason);
+  const buildId = "d5c485ee98f41e08125d1fce424c9b4e7cadcb03ff2b369b88d275f2cd44a82c";
+  if (/^[a-f0-9]{64}$/.test(buildId)) context.set("build", buildId);
+  url.search = context;
+  if (feedbackForm.getAttribute("src") !== url.href) feedbackForm.src = url.href;
   feedbackDialog.showModal();
 });
 onButtonTap(document.getElementById("close-feedback"), () => feedbackDialog.close());

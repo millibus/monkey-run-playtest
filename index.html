@@ -79,7 +79,7 @@ onButtonTap(feedbackButton, () => {
   const context = new URLSearchParams({outcome:run.state, score:run.score, distance:Math.round(run.distance)});
   if (Number.isInteger(run.seed)) context.set("seed", run.seed);
   if (run.deathReason) context.set("deathReason", run.deathReason);
-  const buildId = "d5c485ee98f41e08125d1fce424c9b4e7cadcb03ff2b369b88d275f2cd44a82c";
+  const buildId = "ac1ace630327d2d10d7e4a246508c9dffaa83789e7d57f2cd9d7c3e30c32fe34";
   if (/^[a-f0-9]{64}$/.test(buildId)) context.set("build", buildId);
   url.search = context;
   if (feedbackForm.getAttribute("src") !== url.href) feedbackForm.src = url.href;

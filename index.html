@@ -9,14 +9,21 @@
 html,body,canvas { margin:0; width:100%; height:100%; overflow:hidden; display:block; background:#48334f; }
 canvas { touch-action:none; outline:none; }
 output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system-ui; color:#fff1ce; pointer-events:none; }
-#give-feedback, #flip-view, #feedback-dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+#give-feedback, #playtest-build, #flip-view, dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 #give-feedback { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom)); }
-#feedback-dialog { box-sizing:border-box; width:min(420px,94vw); height:min(330px,92dvh); max-height:92%; padding:0; border:1px solid #aa967e; border-radius:10px; background:#21191e; color:#fff3db; }
+#playtest-build { position:absolute; left:max(12px,env(safe-area-inset-left)); bottom:max(10px,env(safe-area-inset-bottom)); }
+dialog { box-sizing:border-box; width:min(420px,94vw); max-height:92dvh; padding:0; border:1px solid #aa967e; border-radius:10px; background:#21191e; color:#fff3db; }
+dialog::backdrop { background:rgba(16,12,16,.72); }
+dialog header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px 4px 16px; }
+dialog header h2 { margin:0; font:600 18px system-ui,sans-serif; }
+#feedback-dialog { height:min(330px,92dvh); }
 #feedback-dialog[open] { display:flex; flex-direction:column; }
-#feedback-dialog::backdrop { background:rgba(16,12,16,.72); }
-#feedback-dialog header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px 4px 16px; }
-#feedback-dialog h2 { margin:0; font:600 18px system-ui,sans-serif; }
 #feedback-dialog iframe { width:100%; flex:1; min-height:0; border:0; }
+#build-notes { font:15px/1.45 system-ui,sans-serif; }
+#build-notes section { padding:0 16px 12px; }
+#build-notes section h3 { font-size:1em; margin:12px 0 4px; color:#ffdf9c; }
+#build-notes ul { margin:0; padding-inline-start:1.2em; }
+#build-notes li + li { margin-top:5px; }
 #touch-stage { position:fixed; inset:0; }
 #game-viewport { display:block; width:100%; height:100%; border:0; }
 #flip-view { display:none; position:absolute; top:8px; right:12px; }
@@ -29,7 +36,24 @@ output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Monkey Run game"></canvas><output id="status">Loading rooftops…</output>
+<button type="button" id="playtest-build" aria-haspopup="dialog" hidden></button>
 <button type="button" id="give-feedback" hidden>Give feedback</button>
+<dialog id="build-notes" aria-labelledby="build-notes-title">
+  <header><h2 id="build-notes-title"></h2><button type="button" id="close-build-notes">Close</button></header>
+  <section>
+    <h3>What changed</h3>
+    <ul>
+      <li>The opening practice crate has a jade seal. The lantern crate keeps its gold edge and rope brace.</li>
+      <li>Feedback includes the version, build ID, run seed, and cause of death when available.</li>
+    </ul>
+    <h3>Try this</h3>
+    <ul>
+      <li>Run into the opening practice crate. It should break and let you keep running.</li>
+      <li>At the lantern crate, tap jump to clear it. Hold jump on another run and see whether you hit the lantern.</li>
+      <li>After a run, open Give feedback and check that your version is listed.</li>
+    </ul>
+  </section>
+</dialog>
 <dialog id="feedback-dialog" aria-labelledby="feedback-title">
   <header><h2 id="feedback-title">Run feedback</h2><button type="button" id="close-feedback">Close</button></header>
   <iframe id="feedback-form" title="Send run feedback" referrerpolicy="no-referrer"></iframe>
@@ -40,6 +64,11 @@ const canvas = document.getElementById("game"), statusText = document.getElement
 const feedbackButton = document.getElementById("give-feedback");
 const feedbackDialog = document.getElementById("feedback-dialog");
 const feedbackForm = document.getElementById("feedback-form");
+const buildButton = document.getElementById("playtest-build");
+const buildNotes = document.getElementById("build-notes");
+const playtestVersion = "0.2.4";
+buildButton.textContent = "v" + playtestVersion + " · Build notes";
+document.getElementById("build-notes-title").textContent = "Build notes · v" + playtestVersion;
 const inGameFrame = window.frameElement?.id === "game-viewport";
 const touchScreen = navigator.maxTouchPoints > 0 &&
   (matchMedia("(any-pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
@@ -49,6 +78,7 @@ function runEnded(run) { return run && (run.state === "Dead" || run.state === "V
 if (!inGameFrame) setInterval(() => {
   const run = window.__monkeyRun;
   const ended = Boolean(runEnded(run));
+  buildButton.hidden = Boolean(run && run.state !== "Menu" && !ended);
   if (flipButton) flipButton.hidden = Boolean(run && run.state !== "Menu" && !ended);
   if (ended === !feedbackButton.hidden) return;
   feedbackButton.hidden = !ended;
@@ -59,8 +89,8 @@ if (!inGameFrame) setInterval(() => {
 }, 200);
 // Keep result-screen taps and keyboard interactions out of Unity's retry handler.
 for (const type of ["pointerdown","pointerup","touchstart","touchend","mousedown","mouseup","keydown","keyup"]) {
-  feedbackButton.addEventListener(type, event => event.stopPropagation());
-  feedbackDialog.addEventListener(type, event => event.stopPropagation());
+  for (const control of [feedbackButton, feedbackDialog, buildButton, buildNotes])
+    control.addEventListener(type, event => event.stopPropagation());
 }
 function onButtonTap(button, action) {
   button.addEventListener("click", action);
@@ -72,14 +102,17 @@ function onButtonTap(button, action) {
     }
   }, {passive:false});
 }
+onButtonTap(buildButton, () => buildNotes.showModal());
+onButtonTap(document.getElementById("close-build-notes"), () => buildNotes.close());
 onButtonTap(feedbackButton, () => {
   const run = window.__monkeyRun;
   if (!runEnded(run)) return;
   const url = new URL("https://monkey-run-feedback.potacamos.workers.dev/");
   const context = new URLSearchParams({outcome:run.state, score:run.score, distance:Math.round(run.distance)});
+  context.set("version", playtestVersion);
   if (Number.isInteger(run.seed)) context.set("seed", run.seed);
   if (run.deathReason) context.set("deathReason", run.deathReason);
-  const buildId = "ac1ace630327d2d10d7e4a246508c9dffaa83789e7d57f2cd9d7c3e30c32fe34";
+  const buildId = "3afd1b661401f2d34a4665d8856da45b03360677295abb966e4b6414953ed7c1";
   if (/^[a-f0-9]{64}$/.test(buildId)) context.set("build", buildId);
   url.search = context;
   if (feedbackForm.getAttribute("src") !== url.href) feedbackForm.src = url.href;
@@ -107,10 +140,12 @@ if (useTouchStage) {
   });
   canvas.replaceWith(stage);
   statusText.remove();
-  stage.append(frame, feedbackButton, flipButton);
+  stage.append(frame, feedbackButton, buildButton, flipButton);
   Object.defineProperty(window, "__monkeyRun", {get: () => frame.contentWindow?.__monkeyRun});
   feedbackDialog.addEventListener("close", () => frame.contentWindow.focus());
+  buildNotes.addEventListener("close", () => frame.contentWindow.focus());
 } else {
+  buildNotes.addEventListener("close", () => canvas.focus());
   const loader = document.createElement("script");
   loader.src = "Build/webgl.loader.js";
   loader.onload = loadGame;
@@ -125,7 +160,7 @@ function loadGame() {
     dataUrl:"Build/webgl.data", frameworkUrl:"Build/webgl.framework.js",
     codeUrl:"Build/webgl.wasm", streamingAssetsUrl:"StreamingAssets",
     companyName:"millibus", productName:"Monkey Run: Deadly 7",
-    productVersion:"0.1.0", devicePixelRatio:Math.min(devicePixelRatio,pixelRatioLimit),
+    productVersion:playtestVersion, devicePixelRatio:Math.min(devicePixelRatio,pixelRatioLimit),
     autoSyncPersistentDataPath:true
   }, p => statusText.textContent = "Loading " + Math.round(100*p) + "%")
   .then(() => { statusText.remove(); canvas.focus(); })

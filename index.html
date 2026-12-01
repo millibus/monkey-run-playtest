@@ -44,14 +44,15 @@ dialog header h2 { margin:0; font:600 18px system-ui,sans-serif; }
     <h3>What changed</h3>
     <ul>
       <!-- playtest-changes-start -->
-      <li>Send more than one feedback note from the same run.</li>
+      <li>The opening now explains that jade practice crates break on contact.</li>
+      <li>The short-tap hint under the first lantern returns after you retry.</li>
       <!-- playtest-changes-end -->
     </ul>
     <h3>Try this</h3>
     <ul>
       <!-- playtest-tests-start -->
-      <li>Finish a run, send a note, then use Send another note without restarting.</li>
-      <li>Check that both notes show v0.2.5 and the same run details.</li>
+      <li>Run through the first jade crate and keep going.</li>
+      <li>Tap jump under the first lantern. Retry and check that the short-tap hint appears again.</li>
       <!-- playtest-tests-end -->
     </ul>
   </section>
@@ -68,7 +69,7 @@ const feedbackDialog = document.getElementById("feedback-dialog");
 const feedbackForm = document.getElementById("feedback-form");
 const buildButton = document.getElementById("playtest-build");
 const buildNotes = document.getElementById("build-notes");
-const playtestVersion = "0.2.5";
+const playtestVersion = "0.2.6";
 buildButton.textContent = "v" + playtestVersion + " · Build notes";
 document.getElementById("build-notes-title").textContent = "Build notes · v" + playtestVersion;
 const inGameFrame = window.frameElement?.id === "game-viewport";
@@ -114,7 +115,7 @@ onButtonTap(feedbackButton, () => {
   context.set("version", playtestVersion);
   if (Number.isInteger(run.seed)) context.set("seed", run.seed);
   if (run.deathReason) context.set("deathReason", run.deathReason);
-  const buildId = "199309575c91f2c1e0269b64fae1c45b00e89dc68501fd07ebc625e9d6ad257a";
+  const buildId = "bfccaedb9a224c485990e837e62f5a0fbd4257f962eeb9eb9984d3e7ac7b2577";
   if (/^[a-f0-9]{64}$/.test(buildId)) context.set("build", buildId);
   url.search = context;
   if (feedbackForm.getAttribute("src") !== url.href) feedbackForm.src = url.href;

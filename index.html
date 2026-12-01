@@ -43,14 +43,16 @@ dialog header h2 { margin:0; font:600 18px system-ui,sans-serif; }
   <section>
     <h3>What changed</h3>
     <ul>
-      <li>The opening practice crate has a jade seal. The lantern crate keeps its gold edge and rope brace.</li>
-      <li>Feedback includes the version, build ID, run seed, and cause of death when available.</li>
+      <!-- playtest-changes-start -->
+      <li>Send more than one feedback note from the same run.</li>
+      <!-- playtest-changes-end -->
     </ul>
     <h3>Try this</h3>
     <ul>
-      <li>Run into the opening practice crate. It should break and let you keep running.</li>
-      <li>At the lantern crate, tap jump to clear it. Hold jump on another run and see whether you hit the lantern.</li>
-      <li>After a run, open Give feedback and check that your version is listed.</li>
+      <!-- playtest-tests-start -->
+      <li>Finish a run, send a note, then use Send another note without restarting.</li>
+      <li>Check that both notes show v0.2.5 and the same run details.</li>
+      <!-- playtest-tests-end -->
     </ul>
   </section>
 </dialog>
@@ -66,7 +68,7 @@ const feedbackDialog = document.getElementById("feedback-dialog");
 const feedbackForm = document.getElementById("feedback-form");
 const buildButton = document.getElementById("playtest-build");
 const buildNotes = document.getElementById("build-notes");
-const playtestVersion = "0.2.4";
+const playtestVersion = "0.2.5";
 buildButton.textContent = "v" + playtestVersion + " · Build notes";
 document.getElementById("build-notes-title").textContent = "Build notes · v" + playtestVersion;
 const inGameFrame = window.frameElement?.id === "game-viewport";
@@ -112,7 +114,7 @@ onButtonTap(feedbackButton, () => {
   context.set("version", playtestVersion);
   if (Number.isInteger(run.seed)) context.set("seed", run.seed);
   if (run.deathReason) context.set("deathReason", run.deathReason);
-  const buildId = "3afd1b661401f2d34a4665d8856da45b03360677295abb966e4b6414953ed7c1";
+  const buildId = "199309575c91f2c1e0269b64fae1c45b00e89dc68501fd07ebc625e9d6ad257a";
   if (/^[a-f0-9]{64}$/.test(buildId)) context.set("build", buildId);
   url.search = context;
   if (feedbackForm.getAttribute("src") !== url.href) feedbackForm.src = url.href;

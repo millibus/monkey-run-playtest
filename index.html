@@ -90,7 +90,6 @@ if (!inGameFrame) setInterval(() => {
     feedbackForm.removeAttribute("src");
   }
 }, 200);
-// Keep result-screen taps and keyboard interactions out of Unity's retry handler.
 for (const type of ["pointerdown","pointerup","touchstart","touchend","mousedown","mouseup","keydown","keyup"]) {
   for (const control of [feedbackButton, feedbackDialog, buildButton, buildNotes])
     control.addEventListener(type, event => event.stopPropagation());
@@ -123,7 +122,6 @@ onButtonTap(feedbackButton, () => {
 });
 onButtonTap(document.getElementById("close-feedback"), () => feedbackDialog.close());
 if (useTouchStage) {
-  // Give Unity a real landscape viewport so touch coordinates, HUD and pause state agree.
   const stage = document.createElement("div");
   stage.id = "touch-stage";
   const frame = document.createElement("iframe");

@@ -1,3 +1,20 @@
+Monkey Run: Deadly 7
+Copyright © 2026 One Harbor Studios. All rights reserved.
+
+Proprietary game — personal play only. Licensed solely for personal,
+non-commercial play via https://oneharborstudios.com (including
+https://monkey-run.oneharborstudios.com) or authorized playtests. Re-hosting,
+mirroring, framing, scraping, asset extraction, redistribution, and commercial
+use are prohibited without prior written permission.
+Full terms: https://oneharborstudios.com/legal · Contact: legal@oneharborstudios.com
+
+THIRD-PARTY COMPONENTS NOTICE
+The SIL Open Font License notices below apply solely to the named bundled fonts
+and grant no rights to Monkey Run: Deadly 7's code, design, audio, or original
+assets.
+
+————————————
+
 ChakraPetch
 
 Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)

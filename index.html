@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="One Harbor Studios">
+<meta name="copyright" content="© 2026 One Harbor Studios. All rights reserved.">
 <title>Monkey Run: Deadly 7</title>
 <style>
 html,body,canvas { margin:0; width:100%; height:100%; overflow:hidden; display:block; background:#48334f; }
@@ -12,6 +14,9 @@ output { position:fixed; inset:45% 1em auto; text-align:center; font:16px system
 #give-feedback, #playtest-build, #flip-view, dialog button { min-height:44px; padding:6px 14px; border:1px solid #aa967e; border-radius:6px; background:#21191e; color:#fff3db; font:600 15px system-ui,sans-serif; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 #give-feedback { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom)); }
 #playtest-build { position:absolute; left:max(12px,env(safe-area-inset-left)); bottom:max(10px,env(safe-area-inset-bottom)); }
+#legal-mark { position:absolute; left:50%; transform:translateX(-50%); bottom:max(12px,env(safe-area-inset-bottom)); font:500 12px/1.3 system-ui,sans-serif; color:#e9dcc5cc; text-shadow:0 1px 4px #120c14; white-space:nowrap; }
+#legal-mark a, #build-notes .legal-note a { color:#ffdf9c; text-decoration:underline; text-underline-offset:2px; }
+#build-notes .legal-note { margin:14px 0 2px; padding-top:10px; border-top:1px solid #aa967e55; font-size:13px; color:#d8cbb7; }
 dialog { box-sizing:border-box; width:min(420px,94vw); max-height:92dvh; padding:0; border:1px solid #aa967e; border-radius:10px; background:#21191e; color:#fff3db; }
 dialog::backdrop { background:rgba(16,12,16,.72); }
 dialog header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 12px 4px 16px; }
@@ -37,6 +42,7 @@ dialog header h2 { margin:0; font:600 18px system-ui,sans-serif; }
 <body>
 <canvas id="game" tabindex="0" aria-label="Monkey Run game"></canvas><output id="status">Loading rooftops…</output>
 <button type="button" id="playtest-build" aria-haspopup="dialog" hidden></button>
+<div id="legal-mark" hidden>© 2026 One Harbor Studios · <a href="https://oneharborstudios.com/legal" target="_blank" rel="noopener noreferrer">All rights reserved</a></div>
 <button type="button" id="give-feedback" hidden>Give feedback</button>
 <dialog id="build-notes" aria-labelledby="build-notes-title">
   <header><h2 id="build-notes-title"></h2><button type="button" id="close-build-notes">Close</button></header>
@@ -55,6 +61,7 @@ dialog header h2 { margin:0; font:600 18px system-ui,sans-serif; }
       <li>Tap jump under the first lantern. Retry and check that the short-tap hint appears again.</li>
       <!-- playtest-tests-end -->
     </ul>
+    <p class="legal-note">© 2026 One Harbor Studios. All rights reserved. Personal play only; re-hosting, mirroring, framing and asset extraction are prohibited. <a href="https://oneharborstudios.com/legal" target="_blank" rel="noopener noreferrer">Terms &amp; Copyright</a> · <a href="THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a></p>
   </section>
 </dialog>
 <dialog id="feedback-dialog" aria-labelledby="feedback-title">
@@ -68,6 +75,7 @@ const feedbackButton = document.getElementById("give-feedback");
 const feedbackDialog = document.getElementById("feedback-dialog");
 const feedbackForm = document.getElementById("feedback-form");
 const buildButton = document.getElementById("playtest-build");
+const legalMark = document.getElementById("legal-mark");
 const buildNotes = document.getElementById("build-notes");
 const playtestVersion = "0.2.6";
 buildButton.textContent = "v" + playtestVersion + " · Build notes";
@@ -81,8 +89,10 @@ function runEnded(run) { return run && (run.state === "Dead" || run.state === "V
 if (!inGameFrame) setInterval(() => {
   const run = window.__monkeyRun;
   const ended = Boolean(runEnded(run));
-  buildButton.hidden = Boolean(run && run.state !== "Menu" && !ended);
-  if (flipButton) flipButton.hidden = Boolean(run && run.state !== "Menu" && !ended);
+  const hideChrome = Boolean(run && run.state !== "Menu" && !ended);
+  buildButton.hidden = hideChrome;
+  legalMark.hidden = hideChrome;
+  if (flipButton) flipButton.hidden = hideChrome;
   if (ended === !feedbackButton.hidden) return;
   feedbackButton.hidden = !ended;
   if (!ended) {
@@ -91,7 +101,7 @@ if (!inGameFrame) setInterval(() => {
   }
 }, 200);
 for (const type of ["pointerdown","pointerup","touchstart","touchend","mousedown","mouseup","keydown","keyup"]) {
-  for (const control of [feedbackButton, feedbackDialog, buildButton, buildNotes])
+  for (const control of [feedbackButton, feedbackDialog, buildButton, buildNotes, legalMark])
     control.addEventListener(type, event => event.stopPropagation());
 }
 function onButtonTap(button, action) {
@@ -141,7 +151,7 @@ if (useTouchStage) {
   });
   canvas.replaceWith(stage);
   statusText.remove();
-  stage.append(frame, feedbackButton, buildButton, flipButton);
+  stage.append(frame, feedbackButton, buildButton, legalMark, flipButton);
   Object.defineProperty(window, "__monkeyRun", {get: () => frame.contentWindow?.__monkeyRun});
   feedbackDialog.addEventListener("close", () => frame.contentWindow.focus());
   buildNotes.addEventListener("close", () => frame.contentWindow.focus());
